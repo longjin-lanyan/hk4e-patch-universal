@@ -16,6 +16,21 @@ pub fn wide_str(value: &str) -> Vec<u16> {
 
 // VMProtect hooks NtProtectVirtualMemory to prevent changing protection of executable segments
 // We use this trick to remove hook
+static mut MEMPROTECT_ORIG: Option<(usize, usize)> = None;
+
+// 把 NtProtectVirtualMemory 开头 8 字节写回原样（反作弊巡检会查 ntdll）
+pub unsafe fn restore_memprotect_guard() {
+    let Some((addr, orig)) = MEMPROTECT_ORIG else { return };
+    let mut old_prot = PAGE_PROTECTION_FLAGS(0);
+    if VirtualProtect(addr as *const c_void, 8, PAGE_EXECUTE_READWRITE, &mut old_prot).is_err() {
+        println!("[cleanup] ntdll VirtualProtect failed");
+        return;
+    }
+    *(addr as *mut usize) = orig;
+    let _ = VirtualProtect(addr as *const c_void, 8, old_prot, &mut old_prot);
+    println!("[cleanup] ntdll NtProtectVirtualMemory restored");
+}
+
 pub unsafe fn disable_memprotect_guard() {
     let ntdll = wide_str("ntdll.dll");
     let ntdll = GetModuleHandleW(PCWSTR::from_raw(ntdll.as_ptr())).unwrap();
@@ -40,6 +55,7 @@ pub unsafe fn disable_memprotect_guard() {
     )
     .unwrap();
 
+    MEMPROTECT_ORIG = Some((proc_addr as usize, *(proc_addr as *const usize)));
     let routine_val = *(routine as *const usize);
 
     let lower_bits_mask = !(0xFFu64 << 32);
