@@ -9,6 +9,10 @@ const PTR_TO_STRING_ANSI_OFFSET: usize = 0x17;
 type MarshalPtrToStringAnsi = unsafe extern "fastcall" fn(*const u8) -> *const u8;
 static mut PTR_TO_STRING_ANSI_ADDR: Option<usize> = None;
 
+pub unsafe fn is_found() -> bool {
+    PTR_TO_STRING_ANSI_ADDR.is_some()
+}
+
 pub unsafe fn ptr_to_string_ansi(content: &CStr) -> *const u8 {
     if PTR_TO_STRING_ANSI_ADDR.is_none() {
         find();

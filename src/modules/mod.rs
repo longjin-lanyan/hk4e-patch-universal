@@ -10,7 +10,7 @@ mod security;
 
 pub use ccp_blocker::CcpBlocker;
 pub use misc::Misc;
-pub use security::Security;
+pub use security::{Security, KEY_DONE};
 
 #[derive(Default)]
 pub struct ModuleManager {
